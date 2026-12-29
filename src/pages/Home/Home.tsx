@@ -1,4 +1,4 @@
-
+import { Link } from 'react-router-dom'
 import { ArrowRight, ShieldCheck, Truck, Headphones } from 'lucide-react'
 
 export function Home() {
@@ -34,11 +34,13 @@ export function Home() {
           {/* Ações */}
           <div className="mt-12 flex flex-wrap items-center gap-7">
 
-            <button className="flex items-center gap-4 rounded-xl bg-[#c5ff4a] px-8 py-5 font-bold text-black shadow-lg shadow-[#c5ff4a]/10 transition duration-300 hover:scale-105 hover:bg-[#d4ff78]">
-              Comprar agora
-              <ArrowRight size={20} />
-            </button>
-
+           <Link
+  to="/checkout"
+  className="flex items-center gap-4 rounded-xl bg-[#c5ff4a] px-8 py-5 font-bold text-black shadow-lg shadow-[#c5ff4a]/10 transition duration-300 hover:scale-105 hover:bg-[#d4ff78]"
+>
+  Comprar agora
+  <ArrowRight size={20} />
+</Link>
             <span className="text-sm text-zinc-400">
               Frete para todo o Brasil
             </span>
