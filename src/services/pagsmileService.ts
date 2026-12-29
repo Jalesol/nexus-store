@@ -28,7 +28,8 @@ declare global {
 const PAGSMILE_SDK_URL = 'https://res.pagsmile.com/lib/js/pagsmile.min.js'
 
 export function getPagsmileConfig() {
-  const env = import.meta.env.VITE_PAGSMILE_ENV === 'prod' ? 'prod' : 'sandbox'
+ const env: 'sandbox' | 'prod' =
+  import.meta.env.VITE_PAGSMILE_ENV === 'prod' ? 'prod' : 'sandbox'
   const appId = (import.meta.env.VITE_PAGSMILE_APP_ID ?? '').trim()
   const publicKey = (import.meta.env.VITE_PAGSMILE_PUBLIC_KEY ?? '').trim()
   const prepayId = (import.meta.env.VITE_PAGSMILE_PREPAY_ID ?? '').trim()

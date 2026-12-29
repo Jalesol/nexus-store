@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
@@ -88,7 +88,7 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -102,7 +102,7 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
     },
   })
 
-  const activeMethod = watch('paymentMethod')
+  const activeMethod = useWatch({ control, name: 'paymentMethod' })
   const total = NEXUS_PRODUCT.price * quantity
 
   async function onSubmit(data: CheckoutFormValues) {
