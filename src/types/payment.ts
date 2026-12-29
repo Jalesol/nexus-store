@@ -34,5 +34,6 @@ export interface PaymentResult {
   message: string
   isMock: boolean
   transactionRef?: string
+  pixCode?: string
   rawDetails?: string
 }

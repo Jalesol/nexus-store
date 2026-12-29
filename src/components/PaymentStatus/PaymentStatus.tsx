@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Loader2,
   RotateCcw,
   X,
@@ -16,13 +18,16 @@ interface PaymentStatusProps {
   onReset: () => void
 }
 
-const ACCENT: Record<Exclude<StatusType, 'idle' | 'loading'>, {
-  border: string
-  iconBg: string
-  iconColor: string
-  badge: string
-  label: string
-}> = {
+const ACCENT: Record<
+  Exclude<StatusType, 'idle' | 'loading'>,
+  {
+    border: string
+    iconBg: string
+    iconColor: string
+    badge: string
+    label: string
+  }
+> = {
   initiated: {
     border: 'border-[#c5ff4a]/40',
     iconBg: 'bg-[#c5ff4a]/15',
@@ -54,6 +59,7 @@ const ACCENT: Record<Exclude<StatusType, 'idle' | 'loading'>, {
 }
 
 export function PaymentStatus({ status, result, onReset }: PaymentStatusProps) {
+  const [copied, setCopied] = useState(false)
   const isOpen = status !== 'idle'
   const canClose = status !== 'loading'
 
@@ -75,6 +81,16 @@ export function PaymentStatus({ status, result, onReset }: PaymentStatusProps) {
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen, canClose, onReset])
+
+  async function handleCopyPix(code: string) {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   if (!isOpen) return null
 
@@ -157,6 +173,25 @@ export function PaymentStatus({ status, result, onReset }: PaymentStatusProps) {
                 <div className="mt-4 rounded-xl border border-white/10 bg-[#101210] px-4 py-3 text-xs text-zinc-400">
                   ID da transação:{' '}
                   <code className="font-semibold text-white">{result.transactionRef}</code>
+                </div>
+              )}
+
+              {result.pixCode && (
+                <div className="mt-3 rounded-xl border border-[#c5ff4a]/25 bg-[#101210] p-3 text-xs">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#c5ff4a]">
+                      Código Pix simulado (não pagável)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyPix(result.pixCode!)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition hover:border-[#c5ff4a] hover:text-[#c5ff4a]"
+                    >
+                      {copied ? <Check size={12} /> : <Copy size={12} />}
+                      {copied ? 'Copiado!' : 'Copiar'}
+                    </button>
+                  </div>
+                  <code className="block break-all text-zinc-300">{result.pixCode}</code>
                 </div>
               )}
 
