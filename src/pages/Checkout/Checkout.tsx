@@ -21,7 +21,7 @@ import {
   isValidCPF,
   onlyDigits,
 } from '../../utils/masks'
-import { getPagsmileConfig, startPagsmilePayment } from '../../services/pagsmileService'
+import { createJsfPayment, getJsfConfig } from '../../services/juntoSeFazService'
 import { PaymentStatus } from '../../components/PaymentStatus/PaymentStatus'
 import type {
   MockScenario,
@@ -76,8 +76,10 @@ const METHODS: Array<{ id: PaymentMethod; label: string; desc: string; icon: typ
 ]
 
 export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
-  const gateway = getPagsmileConfig()
-  const isMockMode = !gateway.isConfigured
+  const gateway = getJsfConfig()
+  const [runtimeToken, setRuntimeToken] = useState('')
+  const hasToken = Boolean(runtimeToken.trim() || gateway.envToken)
+  const isMockMode = !hasToken
 
   const [selectedColor, setSelectedColor] = useState(NEXUS_PRODUCT.colors[0])
   const [mockScenario, setMockScenario] = useState<MockScenario>('initiated')
@@ -109,11 +111,12 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
     setStatus('loading')
     setResult(null)
 
-    const paymentResult = await startPagsmilePayment({
+    const paymentResult = await createJsfPayment({
       product: NEXUS_PRODUCT,
       quantity,
       color: selectedColor,
       customer: data,
+      runtimeToken,
       mockScenario,
     })
 
@@ -130,6 +133,15 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
 
   return (
     <main className="min-h-screen bg-[#101210] px-6 py-12 text-white md:py-16">
+      <PaymentStatus
+        status={status}
+        result={result}
+        onReset={() => {
+          setStatus('idle')
+          setResult(null)
+        }}
+      />
+
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <Link
@@ -147,7 +159,7 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
                 : 'border-[#c5ff4a]/30 bg-[#c5ff4a]/10 text-[#c5ff4a]'
             }`}
           >
-            {isMockMode ? 'Modo Demonstração (Mock)' : `Pagsmile ${gateway.env}`}
+            {isMockMode ? 'Modo Demonstração (Mock)' : 'Juntos Se Faz · Staging'}
           </span>
         </div>
 
@@ -156,23 +168,14 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
             role="note"
             className="mb-8 rounded-2xl border border-[#c5ff4a]/25 bg-[#151815] p-5 text-sm text-zinc-300"
           >
-            <strong className="text-[#c5ff4a]">Aviso de arquitetura e segurança:</strong> a
-            criação do <code>prepay_id</code> na Pagsmile (<code>POST /trade/create</code>)
-            exige <code>security_key</code> no servidor. Como este desafio é exclusivamente
-            front-end, nenhuma chave privada foi exposta no navegador. Você pode configurar
-            as variáveis públicas no <code>.env</code> ou testar todos os estados visuais
-            em modo demonstração abaixo.
+            <strong className="text-[#c5ff4a]">Segurança client-side:</strong> o Bearer
+            token da <strong>Juntos Se Faz (Staging)</strong> é privado e não fica no
+            repositório. Configure <code>VITE_JSF_STAGING_TOKEN</code> no{' '}
+            <code>.env</code> local ou cole seu token no campo abaixo (apenas em memória)
+            para chamar <code>POST /api/v1/payments</code>. Sem token, o fluxo roda em
+            simulação local claramente identificada.
           </div>
         )}
-
-        <PaymentStatus
-          status={status}
-          result={result}
-          onReset={() => {
-            setStatus('idle')
-            setResult(null)
-          }}
-        />
 
         <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           {/* Resumo do pedido */}
@@ -263,8 +266,9 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
             <div className="mt-6 flex items-center gap-3 rounded-xl bg-black/30 p-4 text-xs text-zinc-400">
               <ShieldCheck size={18} className="shrink-0 text-[#c5ff4a]" />
               <span>
-                Integração via <strong className="text-white">Pagsmile Web SDK</strong> em
-                ambiente sandbox, sem armazenar chaves privadas no navegador.
+                Integração via{' '}
+                <strong className="text-white">Juntos Se Faz Gateway (Staging)</strong>,
+                sem armazenar tokens privados no código-fonte.
               </span>
             </div>
           </aside>
@@ -343,7 +347,7 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
                     </p>
                   ) : (
                     <p className="mt-1.5 text-xs text-zinc-500">
-                      CPF teste Pagsmile: 110.323.418-82
+                      Somente números ou com pontuação
                     </p>
                   )}
                 </div>
@@ -431,10 +435,36 @@ export function Checkout({ quantity, onQuantityChange }: CheckoutProps) {
                 </div>
               </fieldset>
 
+              <div className="rounded-xl border border-white/10 bg-[#101210] p-4">
+                <label
+                  htmlFor="stagingToken"
+                  className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-zinc-400"
+                >
+                  Token Bearer de Staging (opcional — fica só em memória)
+                </label>
+                <input
+                  id="stagingToken"
+                  type="password"
+                  autoComplete="off"
+                  placeholder={
+                    gateway.envToken
+                      ? 'Usando token do arquivo .env local'
+                      : 'Cole seu token de staging da Juntos Se Faz'
+                  }
+                  value={runtimeToken}
+                  onChange={(e) => setRuntimeToken(e.target.value)}
+                  className={inputClass(false)}
+                />
+                <p className="mt-1.5 text-xs text-zinc-500">
+                  Não é salvo no navegador. Envia POST para{' '}
+                  <code>{gateway.baseUrl}/api/v1/payments</code>.
+                </p>
+              </div>
+
               {isMockMode && (
                 <fieldset className="rounded-xl border border-white/10 bg-[#101210] p-4">
                   <legend className="px-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    Simular retorno da gateway
+                    Simular retorno da gateway (quando sem token)
                   </legend>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {(
